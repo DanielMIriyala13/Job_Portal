@@ -1,6 +1,7 @@
-import { userModal } from "../modals/user.modal.js";
+import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import path from "path";
 
 export const register = async (req, res) => {
   try {
@@ -8,23 +9,30 @@ export const register = async (req, res) => {
 
     if (!fullName || !email || !password || !phoneNumber || !role) {
       return res.status(400).json({
-        message: "Something is Missing",
-        succcess: false,
+        message: "All fields are required",
+        success: false,
       });
     }
 
-    const userEmail = await userModal.findOne({ email });
-
-    if (userEmail) {
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
       return res.status(400).json({
-        message: "User With this Email is Already Exist",
-        succcess: false,
+        message: "User with this email already exists",
+        success: false,
+      });
+    }
+
+    const existingPhone = await User.findOne({ phoneNumber });
+    if (existingPhone) {
+      return res.status(400).json({
+        message: "User with this phone number already exists",
+        success: false,
       });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    let user = new userModal({
+    const user = new User({
       fullName,
       email,
       password: hashedPassword,
@@ -34,99 +42,118 @@ export const register = async (req, res) => {
 
     await user.save();
 
-    res.status(201).json({
-      message: "User Registered Succesfully.",
+    return res.status(201).json({
+      message: "User registered successfully.",
       success: true,
-      user,
+      user: {
+        _id: user._id,
+        fullName: user.fullName,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        role: user.role,
+      },
     });
   } catch (error) {
-    console.error("Error in register:", error); // Log the error
-    res.status(500).json({
-      message: "Something Went Wrong",
+    console.error("Error in register:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
 };
+
 export const login = async (req, res) => {
   try {
     const { email, password, role } = req.body;
 
     if (!email || !password || !role) {
       return res.status(400).json({
-        message: "Something is Missing",
-        succcess: false,
+        message: "All fields are required",
+        success: false,
       });
     }
 
-    // Compare/Check Email is Already Exist
-
-    const userEmail = await userModal.findOne({ email });
-
-    if (!userEmail) {
+    const user = await User.findOne({ email });
+    if (!user) {
       return res.status(400).json({
-        message: "Incorrect email",
-        succcess: false,
+        message: "Incorrect email or password",
+        success: false,
       });
     }
 
-    // Compare/Check Password
-
-    const isMatchPass = await bcrypt.compare(password, userEmail.password);
-
+    const isMatchPass = await bcrypt.compare(password, user.password);
     if (!isMatchPass) {
       return res.status(400).json({
-        message: "Incorrect password",
-        succcess: false,
+        message: "Incorrect email or password",
+        success: false,
       });
     }
 
-    // Check User Role
+    if (user.isBlocked) {
+      return res.status(403).json({
+        message: "Your account has been blocked by an administrator.",
+        success: false,
+      });
+    }
 
-    if (role !== userEmail.role) {
+    if (role !== user.role) {
       return res.status(400).json({
-        message: "Account does'nt exist with current role.",
-        succcess: false,
+        message: "Account does not exist with current role.",
+        success: false,
       });
     }
-
-    // Generate Token
 
     const tokenData = {
-      userId: userEmail._id,
+      userId: user._id,
     };
     const token = jwt.sign(tokenData, process.env.SECRET_KEY, {
       expiresIn: "1d",
     });
 
+    const userResponse = {
+      _id: user._id,
+      fullName: user.fullName,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      role: user.role,
+      profile: user.profile,
+    };
+
     return res
-      .status(201)
+      .status(200)
       .cookie("token", token, {
-        maxAge: 1 * 24 * 60 * 60 * 1000,
-        httpsOnly: true,
+        maxAge: 1 * 24 * 60 * 60 * 1000, // 1 day
+        httpOnly: true,
         sameSite: "strict",
       })
       .json({
-        message: "User Login Succesfully.",
+        message: `Welcome back, ${user.fullName}`,
         success: true,
+        user: userResponse,
       });
   } catch (error) {
-    res.status(400).json({
-      message: "Something Went Wrong",
-      succcess: false,
+    console.error("Error in login:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
     });
   }
 };
 
 export const logout = async (req, res) => {
   try {
-    return res.status(201).cookie("token", "", { maxAge: 0 }).json({
-      message: "User Logout succesfully",
-      success: true,
-    });
+    return res
+      .status(200)
+      .cookie("token", "", { maxAge: 0 })
+      .json({
+        message: "Logged out successfully.",
+        success: true,
+      });
   } catch (error) {
-    res.status(400).json({
-      message: "Something Went Wrong",
-      succcess: false,
+    console.error("Error in logout:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
     });
   }
 };
@@ -136,17 +163,8 @@ export const updateProfile = async (req, res) => {
     const { fullName, phoneNumber, bio, skills } = req.body;
     const file = req.file;
 
-    if (!fullName || !bio || !skills || !phoneNumber) {
-      return res.status(400).json({
-        message: "Something is Missing",
-        success: false,
-      });
-    }
-
-    let skillsArr = Array.isArray(skills) ? skills : skills.split(",");
-    let userID = req.id;
-
-    let user = await userModal.findById(userID);
+    const userID = req.id;
+    let user = await User.findById(userID);
     if (!user) {
       return res.status(400).json({
         message: "User not found",
@@ -154,22 +172,124 @@ export const updateProfile = async (req, res) => {
       });
     }
 
-    user.fullName = fullName;
-    user.phoneNumber = phoneNumber;
-    user.profile.bio = bio;
-    user.profile.skills = skillsArr;
+    if (fullName) user.fullName = fullName;
+    if (phoneNumber) user.phoneNumber = phoneNumber;
+    if (bio !== undefined) user.profile.bio = bio;
+    if (skills) {
+      user.profile.skills = Array.isArray(skills)
+        ? skills
+        : skills.split(",").map((s) => s.trim());
+    }
+
+    if (file) {
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (ext === ".pdf" || ext === ".docx") {
+        user.profile.resume = `/uploads/${file.filename}`;
+        user.profile.resumeOriginalName = file.originalname;
+      } else {
+        user.profile.profilePhoto = `/uploads/${file.filename}`;
+      }
+    }
 
     await user.save();
 
+    const userResponse = {
+      _id: user._id,
+      fullName: user.fullName,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      role: user.role,
+      profile: user.profile,
+    };
+
     return res.status(200).json({
-      message: "User Profile Updated Successfully",
+      message: "Profile updated successfully.",
       success: true,
+      user: userResponse,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Error in updateProfile:", error);
     return res.status(500).json({
-      message: "Something Went Wrong",
+      message: "Internal server error occurred.",
       success: false,
     });
   }
 };
+
+export const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find({}).select("-password");
+    return res.status(200).json({
+      success: true,
+      users,
+    });
+  } catch (error) {
+    console.error("Error in getAllUsers:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
+  }
+};
+
+export const toggleBlockUser = async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+        success: false,
+      });
+    }
+
+    if (user.role === "admin") {
+      return res.status(400).json({
+        message: "Cannot block/unblock system administrators.",
+        success: false,
+      });
+    }
+
+    user.isBlocked = !user.isBlocked;
+    await user.save();
+
+    return res.status(200).json({
+      message: `User has been ${user.isBlocked ? "blocked" : "unblocked"} successfully.`,
+      success: true,
+      user: {
+        _id: user._id,
+        fullName: user.fullName,
+        isBlocked: user.isBlocked,
+      },
+    });
+  } catch (error) {
+    console.error("Error in toggleBlockUser:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
+  }
+};
+
+export const getProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.id).select("-password");
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+        success: false,
+      });
+    }
+    return res.status(200).json({
+      success: true,
+      user,
+    });
+  } catch (error) {
+    console.error("Error in getProfile:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
+  }
+};
+

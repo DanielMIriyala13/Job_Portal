@@ -1,39 +1,39 @@
-import { companyModal } from "../modals/company.modal.js";
+import Company from "../models/company.model.js";
 
 export const registerCompany = async (req, res) => {
   try {
-    let { companyName } = req.body;
+    const { companyName } = req.body;
     if (!companyName) {
       return res.status(400).json({
-        message: "Something is missing",
+        message: "Company name is required",
         success: false,
       });
     }
 
-    let company = await companyModal.findOne({ name: companyName });
-    if (company) {
+    const existingCompany = await Company.findOne({ name: companyName });
+    if (existingCompany) {
       return res.status(400).json({
-        message:
-          "You can't registered already declared company name on this site",
+        message: "A company with this name is already registered.",
         success: false,
       });
     }
 
-    let createCompany = new companyModal({
+    const company = new Company({
       name: companyName,
       userId: req.id,
     });
 
-    await createCompany.save();
+    await company.save();
 
     return res.status(201).json({
-      message: "Company registered succesfully",
-      success: false,
-      company: createCompany,
+      message: "Company registered successfully.",
+      success: true,
+      company,
     });
   } catch (error) {
-    return res.status(400).json({
-      message: "Something went wrong",
+    console.error("Error in registerCompany:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
@@ -41,24 +41,19 @@ export const registerCompany = async (req, res) => {
 
 export const getCompany = async (req, res) => {
   try {
-    let userID = req.id;
-    console.log("userID ---> ", userID);
-    let companies = await companyModal.find({ userID });
-
-    if (!companies) {
-      return res.status(404).json({
-        message: "Companies not found",
-        success: false,
-      });
-    }
+    const userId = req.id;
+    // Fix: query using schema-matching field 'userId' instead of 'userID'
+    const companies = await Company.find({ userId });
 
     return res.status(200).json({
+      message: "Companies fetched successfully.",
+      success: true,
       companies,
-      message: "Companies fetched succesfully",
     });
   } catch (error) {
-    return res.status(400).json({
-      message: "Something went wrong",
+    console.error("Error in getCompany:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
@@ -66,9 +61,7 @@ export const getCompany = async (req, res) => {
 
 export const getCompanyByID = async (req, res) => {
   try {
-    const companyID = req.params.id;
-    const company = await companyModal.findById(companyID);
-
+    const company = await Company.findById(req.params.id);
     if (!company) {
       return res.status(404).json({
         message: "Company not found",
@@ -77,12 +70,14 @@ export const getCompanyByID = async (req, res) => {
     }
 
     return res.status(200).json({
+      message: "Company fetched successfully.",
+      success: true,
       company,
-      message: "Company fetched succesfully",
     });
   } catch (error) {
-    return res.status(400).json({
-      message: "Something went wrong",
+    console.error("Error in getCompanyByID:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
@@ -91,7 +86,6 @@ export const getCompanyByID = async (req, res) => {
 export const updateCompany = async (req, res) => {
   try {
     const { name, description, website, location } = req.body;
-
     const file = req.file;
 
     const updateData = {
@@ -101,7 +95,11 @@ export const updateCompany = async (req, res) => {
       location,
     };
 
-    const company = await companyModal.findByIdAndUpdate(
+    if (file) {
+      updateData.logo = `/uploads/${file.filename}`;
+    }
+
+    const company = await Company.findByIdAndUpdate(
       req.params.id,
       updateData,
       { new: true }
@@ -115,12 +113,14 @@ export const updateCompany = async (req, res) => {
     }
 
     return res.status(200).json({
+      message: "Company updated successfully.",
+      success: true,
       company,
-      message: "Company Data Updat succesfully",
     });
   } catch (error) {
-    return res.status(400).json({
-      message: "Something went wrong",
+    console.error("Error in updateCompany:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }

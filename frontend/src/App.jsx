@@ -1,16 +1,20 @@
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { Footer } from "./components/Footer";
-import { Header } from "./components/Header";
-import Home from "./screens/Home";
-import About from "./screens/About";
-import FindJobs from "./screens/FindJob";
-import ResourcesPage from "./screens/Resources";
-import CompaniesPage from "./screens/Companies";
-import LoginPage from "./screens/Auth/Login";
-import Register from "./screens/Auth/Register";
-import EditProfilePage from "./screens/EditProfile";
-import SettingsPage from "./screens/Setting";
-import Layout from "./screens/Layout";
+import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
+import { setUser } from "./features/authSlice";
+import API from "./services/api";
+
+import Layout from "./pages/Layout";
+import Home from "./pages/Home";
+import About from "./pages/About";
+import FindJobs from "./pages/FindJob";
+import LoginPage from "./pages/Auth/Login";
+import Register from "./pages/Auth/Register";
+import Profile from "./pages/Profile";
+import JobDetails from "./pages/JobDetails";
+import EmployerDashboard from "./pages/EmployerDashboard";
+import AdminDashboard from "./pages/AdminDashboard";
+import ProtectedLayout from "./layouts/ProtectedLayout";
 
 const router = createBrowserRouter([
   {
@@ -19,11 +23,7 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: (
-          <>
-            <Home />
-          </>
-        ),
+        element: <Home />,
       },
       {
         path: "/about",
@@ -34,21 +34,38 @@ const router = createBrowserRouter([
         element: <FindJobs />,
       },
       {
-        path: "/resources",
-        element: <ResourcesPage />,
+        path: "/job/:id",
+        element: <JobDetails />,
       },
+      // Job Seeker Profile (Protected)
       {
-        path: "/companies",
-        element: <CompaniesPage />,
+        element: <ProtectedLayout allowedRoles={["student"]} />,
+        children: [
+          {
+            path: "/profile",
+            element: <Profile />,
+          },
+        ],
       },
-
+      // Employer Dashboard (Protected)
       {
-        path: "/edit-profile",
-        element: <EditProfilePage />,
+        element: <ProtectedLayout allowedRoles={["recruiter"]} />,
+        children: [
+          {
+            path: "/employer/dashboard",
+            element: <EmployerDashboard />,
+          },
+        ],
       },
+      // Admin Dashboard (Protected)
       {
-        path: "/settings",
-        element: <SettingsPage />,
+        element: <ProtectedLayout allowedRoles={["admin"]} />,
+        children: [
+          {
+            path: "/admin/dashboard",
+            element: <AdminDashboard />,
+          },
+        ],
       },
     ],
   },
@@ -63,6 +80,33 @@ const router = createBrowserRouter([
 ]);
 
 function App() {
+  const dispatch = useDispatch();
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkSession = async () => {
+      try {
+        const response = await API.get("/auth/me");
+        if (response.data.success) {
+          dispatch(setUser(response.data.user));
+        }
+      } catch (error) {
+        console.log("No active session found.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    checkSession();
+  }, [dispatch]);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-slate-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+      </div>
+    );
+  }
+
   return <RouterProvider router={router} />;
 }
 

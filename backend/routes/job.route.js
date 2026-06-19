@@ -1,21 +1,22 @@
 import express from "express";
-import { isAuthenticated } from "../middlewares/isAuthenticated.js";
+import { isAuthenticated, authorizeRoles } from "../middlewares/isAuthenticated.js";
 import {
   createJob,
   getAdminJobs,
   getAllJob,
   getSingleJobByID,
+  deleteJob,
 } from "../controllers/job.controller.js";
+import { jobPostValidator } from "../middlewares/validator.js";
+
 const router = express.Router();
 
-router.route("/post").post(isAuthenticated, createJob);
-router.route("/get-admin-jobs").get(isAuthenticated, getAdminJobs);
+router.route("/post").post(isAuthenticated, authorizeRoles("recruiter"), jobPostValidator, createJob);
+router.route("/get-admin-jobs").get(isAuthenticated, authorizeRoles("recruiter"), getAdminJobs);
 router.route("/get").get(isAuthenticated, getAllJob);
 router.route("/get/:id").get(isAuthenticated, getSingleJobByID);
 
-export default router;
+// Admin job deletion endpoint
+router.route("/delete/:id").delete(isAuthenticated, authorizeRoles("admin"), deleteJob);
 
-// s
-// http://localhost:8000/api/v1/company/get
-// http://localhost:8000/api/v1/company/get/:id
-// http://localhost:8000/api/v1/company/update/:id
+export default router;

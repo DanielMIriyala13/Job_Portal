@@ -1,139 +1,46 @@
-import { Facebook, Twitter, Linkedin, Instagram } from "lucide-react";
-import { NavLink } from "react-router";
+import { Briefcase, Github, Linkedin, Twitter, Heart } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 export function Footer() {
   return (
-    <footer className="tracking-tight bg-zinc-900 text-zinc-300 dark:bg-zinc-950 dark:text-zinc-400">
-      <div className="tracking-tight container mx-auto p-12">
-        <div className="tracking-tight grid grid-cols-2 gap-8 md:grid-cols-4">
-          <div>
-            <h3 className="tracking-tight mb-4 text-lg font-semibold text-white dark:text-zinc-200">
-              For Job Seekers
-            </h3>
-            <ul className="tracking-tight space-y-2">
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Browse Jobs
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Career Advice
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Upload Resume
-                </NavLink>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="tracking-tight mb-4 text-lg font-semibold text-white dark:text-zinc-200">
-              For Employers
-            </h3>
-            <ul className="tracking-tight space-y-2">
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Post a Job
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Pricing
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Recruitment Solutions
-                </NavLink>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="tracking-tight mb-4 text-lg font-semibold text-white dark:text-zinc-200">
-              Company
-            </h3>
-            <ul className="tracking-tight space-y-2">
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  About Us
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Contact Us
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  href="#"
-                  className="tracking-tight text-sm hover:text-teal-400 transition-colors"
-                >
-                  Privacy Policy
-                </NavLink>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="tracking-tight mb-4 text-lg font-semibold text-white dark:text-zinc-200">
-              Connect With Us
-            </h3>
-            <div className="tracking-tight flex space-x-4">
-              <NavLink
-                href="#"
-                className="tracking-tight text-zinc-400 hover:text-teal-400 transition-colors"
-              >
-                <Facebook className="tracking-tight h-6 w-6" />
-              </NavLink>
-              <NavLink
-                href="#"
-                className="tracking-tight text-zinc-400 hover:text-teal-400 transition-colors"
-              >
-                <Twitter className="tracking-tight h-6 w-6" />
-              </NavLink>
-              <NavLink
-                href="#"
-                className="tracking-tight text-zinc-400 hover:text-teal-400 transition-colors"
-              >
-                <Linkedin className="tracking-tight h-6 w-6" />
-              </NavLink>
-              <NavLink
-                href="#"
-                className="tracking-tight text-zinc-400 hover:text-teal-400 transition-colors"
-              >
-                <Instagram className="tracking-tight h-6 w-6" />
-              </NavLink>
+    <footer className="border-t border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900">
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+          {/* Logo & Info */}
+          <div className="flex items-center space-x-2">
+            <div className="bg-blue-600 p-1.5 rounded text-white">
+              <Briefcase className="h-4 w-4" />
             </div>
+            <span className="text-lg font-bold bg-gradient-to-r from-blue-600 to-violet-600 bg-clip-text text-transparent">
+              JobPortal Pro
+            </span>
+          </div>
+
+          {/* Nav Links */}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
+            <NavLink to="/" className="hover:text-blue-600 transition-colors">Home</NavLink>
+            <NavLink to="/about" className="hover:text-blue-600 transition-colors">About</NavLink>
+            <NavLink to="/find-job" className="hover:text-blue-600 transition-colors">Find Jobs</NavLink>
+          </div>
+
+          {/* Socials */}
+          <div className="flex items-center space-x-4">
+            <a href="https://github.com" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-blue-600 transition-colors">
+              <Github className="h-5 w-5" />
+            </a>
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-blue-600 transition-colors">
+              <Linkedin className="h-5 w-5" />
+            </a>
+            <a href="https://twitter.com" target="_blank" rel="noreferrer" className="text-slate-400 hover:text-blue-600 transition-colors">
+              <Twitter className="h-5 w-5" />
+            </a>
           </div>
         </div>
-        <div className="tracking-tight mt-8 border-t border-zinc-800 pt-8 text-center">
-          <p className="tracking-tight text-sm text-zinc-400">
-            &copy; 2023 JobPortal. All rights reserved.
+
+        <div className="mt-8 border-t border-slate-100 dark:border-slate-800 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-slate-400">
+          <p>© {new Date().getFullYear()} JobPortal Pro. All rights reserved.</p>
+          <p className="flex items-center mt-2 sm:mt-0">
+            Made with <Heart className="mx-1 h-3.5 w-3.5 text-red-500 fill-current" /> for learners and job seekers.
           </p>
         </div>
       </div>

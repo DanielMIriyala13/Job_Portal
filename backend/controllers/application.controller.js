@@ -1,5 +1,5 @@
-import { applicationModal } from "../modals/application.modal.js";
-import { JobModal } from "../modals/job.modal.js";
+import Application from "../models/application.model.js";
+import Job from "../models/job.model.js";
 
 export const applyJob = async (req, res) => {
   try {
@@ -8,26 +8,24 @@ export const applyJob = async (req, res) => {
 
     if (!jobId) {
       return res.status(400).json({
-        message: "Job Id is required",
+        message: "Job ID is required",
         success: false,
       });
     }
 
-    // check if ther user is already applied for this job
-
-    const existingApplication = await applicationModal.findOne({
+    const existingApplication = await Application.findOne({
       job: jobId,
       applicant: userId,
     });
 
     if (existingApplication) {
       return res.status(400).json({
-        message: "You have Already applied for this Job",
+        message: "You have already applied for this job.",
         success: false,
       });
     }
 
-    const job = await JobModal.findById(jobId);
+    const job = await Job.findById(jobId);
     if (!job) {
       return res.status(404).json({
         message: "Job not found",
@@ -35,7 +33,7 @@ export const applyJob = async (req, res) => {
       });
     }
 
-    const newApplication = await applicationModal.create({
+    const newApplication = await Application.create({
       job: jobId,
       applicant: userId,
     });
@@ -44,77 +42,69 @@ export const applyJob = async (req, res) => {
     await job.save();
 
     return res.status(201).json({
-      message: "Applications for this job, job applied seccesfully",
+      message: "Applied for job successfully.",
       success: true,
     });
   } catch (error) {
-    console.log(error)
-    return res
-      .status(400)
-      .json({ message: error.message || "Something went wrong" });
+    console.error("Error in applyJob:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
   }
 };
 
 export const getAppliedJobs = async (req, res) => {
   try {
     const userId = req.id;
-    const application = await applicationModal
-      .find({ applicant: userId })
+    const application = await Application.find({ applicant: userId })
       .sort({ createdAt: -1 })
       .populate({
         path: "job",
-        options: { sort: { createdAt: -1 } },
         populate: {
           path: "company",
-
-          options: { sort: { createdAt: -1 } },
         },
       });
 
-    if (!application) {
-      return res.status(404).json({
-        message: "Application Not Found",
-        success: false,
-      });
-    }
-
     return res.status(200).json({
-      application,
       success: true,
+      application,
     });
   } catch (error) {
-    return res
-      .status(400)
-      .json({ message: error.message || "Something went wrong" });
+    console.error("Error in getAppliedJobs:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
   }
 };
 
 export const getApplicants = async (req, res) => {
   try {
-    const userId = req.id;
     const jobId = req.params.id;
-
-    const job = await JobModal.findById(jobId).populate({
+    const job = await Job.findById(jobId).populate({
       path: "application",
       options: { sort: { createdAt: -1 } },
       populate: { path: "applicant" },
     });
 
     if (!job) {
-      return res.status(400).json({
+      return res.status(404).json({
         message: "Job not found",
         success: false,
       });
     }
 
     return res.status(200).json({
-      job,
       success: true,
+      job,
     });
   } catch (error) {
-    return res
-      .status(400)
-      .json({ message: error.message || "Something went wrong" });
+    console.error("Error in getApplicants:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
   }
 };
 
@@ -130,9 +120,7 @@ export const updateStatus = async (req, res) => {
       });
     }
 
-    // find the application by applicant id
-
-    const application = await applicationModal.findOne({ _id: applicationId });
+    const application = await Application.findById(applicationId);
     if (!application) {
       return res.status(404).json({
         message: "Application not found",
@@ -140,25 +128,18 @@ export const updateStatus = async (req, res) => {
       });
     }
 
-    // update the status
-
     application.status = status.toLowerCase();
     await application.save();
 
     return res.status(200).json({
-      message: "Status Update Succesfully",
+      message: "Status updated successfully.",
       success: true,
     });
   } catch (error) {
-    return res
-      .status(400)
-      .json({ message: error.message || "Something went wrong" });
+    console.error("Error in updateStatus:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
   }
 };
-
-// export const applyJob = async (req, res) => {
-//   try {
-//   } catch (error) {
-//     return res.status(400).json({ message: error.message || "Something went wrong" });
-//   }
-// };

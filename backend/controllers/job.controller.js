@@ -1,4 +1,5 @@
-import { JobModal } from "../modals/job.modal.js";
+import Job from "../models/job.model.js";
+import Application from "../models/application.model.js";
 
 export const createJob = async (req, res) => {
   try {
@@ -14,8 +15,6 @@ export const createJob = async (req, res) => {
       experience,
     } = req.body;
 
-    // Curent Login User ID
-
     const userID = req.id;
 
     if (
@@ -27,37 +26,37 @@ export const createJob = async (req, res) => {
       !jobType ||
       !position ||
       !companyID ||
-      !experience
+      experience === undefined
     ) {
       return res.status(400).json({
-        message: "Something is missing",
+        message: "All fields are required",
         success: false,
       });
     }
 
-    let job = await JobModal.create({
+    const job = await Job.create({
       title,
       description,
       experience,
       requirements: Array.isArray(requirements)
         ? requirements
-        : requirements.split(","),
+        : requirements.split(",").map((req) => req.trim()),
       salary: Number(salary),
       location,
       jobType,
-      position,
+      position: Number(position),
       company: companyID,
       createdBy: userID,
     });
 
-    return res.status(200).json({
-      message: "New Job Created Succesfully",
-      success: false,
+    return res.status(201).json({
+      message: "New Job Created Successfully",
+      success: true,
       job,
     });
   } catch (error) {
-    console.error(error); // Log the error to the console for debugging
-    return res.status(400).json({
+    console.error("Error in createJob:", error);
+    return res.status(500).json({
       message: error.message || "Something went wrong",
       success: false,
     });
@@ -74,25 +73,19 @@ export const getAllJob = async (req, res) => {
       ],
     };
 
-    const jobs = await JobModal.find(query)
+    const jobs = await Job.find(query)
       .populate({ path: "company" })
       .sort({ createdAt: -1 });
-    if (!jobs) {
-      return res.status(404).json({
-        message: "Jobs Not Found",
-        success: false,
-      });
-    }
 
     return res.status(200).json({
-      message: "Jobs Fetched Succesfully",
+      message: "Jobs fetched successfully.",
       success: true,
       jobs,
     });
   } catch (error) {
-    console.error(error); // Log the error to the console for debugging
-    return res.status(400).json({
-      message: error.message || "Something went wrong",
+    console.error("Error in getAllJob:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
@@ -100,23 +93,23 @@ export const getAllJob = async (req, res) => {
 
 export const getSingleJobByID = async (req, res) => {
   try {
-    const job = await JobModal.findById(req.params.id);
+    const job = await Job.findById(req.params.id).populate("company");
     if (!job) {
       return res.status(404).json({
-        message: "Job Not Found",
+        message: "Job not found",
         success: false,
       });
     }
 
     return res.status(200).json({
-      message: "Job Fetched Succesfully",
+      message: "Job fetched successfully.",
       success: true,
       job,
     });
   } catch (error) {
-    console.error(error); // Log the error to the console for debugging
-    return res.status(400).json({
-      message: error.message || "Something went wrong",
+    console.error("Error in getSingleJobByID:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
@@ -124,25 +117,43 @@ export const getSingleJobByID = async (req, res) => {
 
 export const getAdminJobs = async (req, res) => {
   try {
-    const userId = req.id;
+    const jobs = await Job.find({ createdBy: req.id }).populate("company");
+    return res.status(200).json({
+      message: "Admin jobs fetched successfully.",
+      success: true,
+      jobs,
+    });
+  } catch (error) {
+    console.error("Error in getAdminJobs:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
+      success: false,
+    });
+  }
+};
 
-    const job = await JobModal.find({ createdBy: req.id });
+export const deleteJob = async (req, res) => {
+  try {
+    const jobId = req.params.id;
+    const job = await Job.findByIdAndDelete(jobId);
     if (!job) {
       return res.status(404).json({
-        message: "Job Not Found",
+        message: "Job not found",
         success: false,
       });
     }
 
+    // Clear applications associated with deleted job
+    await Application.deleteMany({ job: jobId });
+
     return res.status(200).json({
-      message: "Job Fetched Succesfully",
+      message: "Job deleted successfully.",
       success: true,
-      job,
     });
   } catch (error) {
-    console.error(error); // Log the error to the console for debugging
-    return res.status(400).json({
-      message: error.message || "Something went wrong",
+    console.error("Error in deleteJob:", error);
+    return res.status(500).json({
+      message: "Internal server error occurred.",
       success: false,
     });
   }
